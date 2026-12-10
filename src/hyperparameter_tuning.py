@@ -67,11 +67,10 @@ def hyperparameter_tuning_catboost(catboost_model, X_train, y_train):
     print("Best CV Average Precision:")
     print(random_search.best_score_)
 
-    best_catboost_model = random_search.best_estimator_
     best_model_prinitng(random_search)
     
 
-    return best_catboost_model
+    return random_search.best_estimator_, random_search.best_params_
 
 def hyperparameter_tuning_xgboost(xgb_model,X_train, y_train):
     print(type(xgb_model).__name__)
@@ -123,10 +122,9 @@ def hyperparameter_tuning_xgboost(xgb_model,X_train, y_train):
     print("Best CV Average Precision:")
     print(random_search.best_score_)
 
-    best_xgb_model = random_search.best_estimator_ 
     best_model_prinitng(random_search)
    
-    return best_xgb_model
+    return random_search.best_estimator_, random_search.best_params_
 
 def hyperparameter_tuning_lightgbm(lgbm_model, X_train, y_train):
     print(type(lgbm_model).__name__)
@@ -173,10 +171,9 @@ def hyperparameter_tuning_lightgbm(lgbm_model, X_train, y_train):
     print("Best CV Average Precision:")
     print(random_search.best_score_)
 
-    best_lgbm_model = random_search.best_estimator_
     best_model_prinitng(random_search)
     
-    return best_lgbm_model
+    return random_search.best_estimator_, random_search.best_params_
 
 def hyperparameter_tuning_logistic_regression(lr_model, X_train, y_train):
     print(type(lr_model).__name__)
@@ -226,10 +223,9 @@ def hyperparameter_tuning_logistic_regression(lr_model, X_train, y_train):
     print("Best CV Average Precision:")
     print(random_search.best_score_)
 
-    best_lr_model = random_search.best_estimator_
     best_model_prinitng(random_search)
     
-    return best_lr_model
+    return random_search.best_estimator_, random_search.best_params_
 
 def hyperparameter_tuning_random_forest(rf_model, X_train, y_train):
     print(type(rf_model).__name__)
@@ -272,7 +268,6 @@ def hyperparameter_tuning_random_forest(rf_model, X_train, y_train):
     print("Best CV Average Precision:")
     print(random_search.best_score_)
 
-    best_rf_model = random_search.best_estimator_
     best_model_prinitng(random_search)
     
-    return best_rf_model
+    return random_search.best_estimator_, random_search.best_params_

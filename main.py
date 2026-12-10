@@ -70,6 +70,9 @@ filterwarnings('ignore')
 def main():
 
     start_logging()
+
+   
+
     # loading the data
     df = data_loading()
     # preprocessing data
@@ -181,7 +184,7 @@ def main():
     tuned_probas = {}
 
     print("Hyperparameter tuning for XGBoost model:")
-    best_xgb_model = hyperparameter_tuning_xgboost(model_xgb, X_tr, y_tr)
+    best_xgb_model, xgb_best_params = hyperparameter_tuning_xgboost(model_xgb, X_tr, y_tr)
 
     y_pred = best_xgb_model.predict(X_test)
     y_proba = best_xgb_model.predict_proba(X_test)[:, 1]
@@ -198,7 +201,7 @@ def main():
     print(classification_report(y_test, y_pred))
 
     print("Hyperparameter tuning for CatBoost model:")
-    best_catboost_model = hyperparameter_tuning_catboost(model_catboost, X_tr, y_tr)
+    best_catboost_model, catboost_best_params = hyperparameter_tuning_catboost(model_catboost, X_tr, y_tr)
 
     y_pred = best_catboost_model.predict(X_test)
     y_proba = best_catboost_model.predict_proba(X_test)[:, 1]
@@ -215,7 +218,7 @@ def main():
     print(classification_report(y_test, y_pred))
 
     print("Hyperparameter tuning for LightGBM model:")
-    best_lightgbm_model = hyperparameter_tuning_lightgbm(model_lightgbm, X_tr, y_tr)
+    best_lightgbm_model, lightgbm_best_params = hyperparameter_tuning_lightgbm(model_lightgbm, X_tr, y_tr)
     y_pred = best_lightgbm_model.predict(X_test)
     y_proba = best_lightgbm_model.predict_proba(X_test)[:, 1]
     tuned_probas['LightGBM'] = y_proba
@@ -231,7 +234,7 @@ def main():
     print(classification_report(y_test, y_pred))
 
     print("Hyperparameter tuning for Random Forest model:")
-    best_rf_model = hyperparameter_tuning_random_forest(model_random_forest, X_tr, y_tr)
+    best_rf_model, rf_best_params = hyperparameter_tuning_random_forest(model_random_forest, X_tr, y_tr)
     y_pred = best_rf_model.predict(X_test)
     y_proba = best_rf_model.predict_proba(X_test)[:, 1]
     tuned_probas['Random Forest'] = y_proba
@@ -251,7 +254,7 @@ def main():
         ('scaler', StandardScaler()),
         ('model', model_log_reg)
     ])
-    best_lr_model = hyperparameter_tuning_logistic_regression(lr_pipe, X_tr, y_tr)
+    best_lr_model, lr_best_params = hyperparameter_tuning_logistic_regression(lr_pipe, X_tr, y_tr)
     y_pred = best_lr_model.predict(X_test)
     y_proba = best_lr_model.predict_proba(X_test)[:, 1]
     tuned_probas['Logistic Regression'] = y_proba
@@ -295,9 +298,24 @@ def main():
         identical = np.array_equal(tuned_probas[name], u_prob)
         max_diff = np.max(np.abs(tuned_probas[name] - u_prob))
         print(f"Untuned vs Tuned {name}: identical={identical}, max probability diff={max_diff:.6f}")
+    tuned_models_params = {
+        "XGBoost": xgb_best_params,
+        "CatBoost": catboost_best_params,
+        "LightGBM": lightgbm_best_params,
+        "Logistic Regression": lr_best_params,
+        "Random Forest": rf_best_params,
+    }
     
-       
-   
+    # Save the tuned hyperparameters permanently.
+    import joblib
+    import os
+    os.makedirs("models", exist_ok=True)
+    joblib.dump(
+        tuned_models_params,
+        "models/tuned_models_parameters.pkl"
+    )
+    return "Model selection and hyperparameter tuning completed successfully."
 
+        
 if __name__ == "__main__":
     main()
