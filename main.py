@@ -1,6 +1,9 @@
+import os
+from pyexpat import model
 import sys
 from pathlib import Path
 from datetime import datetime
+from fastapi import FastAPI,APIRouter
 
 class Tee:
     def __init__(self, *streams):
@@ -52,6 +55,7 @@ import numpy as np
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
 from sklearn.ensemble import RandomForestClassifier
 from xgboost import XGBClassifier
 from catboost import CatBoostClassifier
@@ -64,10 +68,11 @@ from src.hyperparameter_tuning import (hyperparameter_tuning_xgboost
                                        ,hyperparameter_tuning_lightgbm
                                        ,hyperparameter_tuning_random_forest
                                        ,hyperparameter_tuning_logistic_regression)
+from src.ensemble import soft_voting, stacking_ensemble
 from warnings import filterwarnings
 filterwarnings('ignore')
 
-def main():
+def training_of_models():
 
     start_logging()
 
@@ -314,8 +319,164 @@ def main():
         tuned_models_params,
         "models/tuned_models_parameters.pkl"
     )
+    joblib.dump(
+        {
+            "XGBoost": best_xgb_model,
+            "CatBoost": best_catboost_model,
+            "LightGBM": best_lightgbm_model,
+            "KNN": Pipeline([
+                ("scaler", StandardScaler()),
+                ("model", model_knn),
+            ]),
+            "Logistic Regression": best_lr_model,
+            "Random Forest": best_rf_model,
+        },
+        "models/tuned_ensemble_models.pkl"
+    )
     return "Model selection and hyperparameter tuning completed successfully."
 
-        
+
+def _get_ensemble_evaluation_data():
+    df = preprocessing_data(data_loading())
+    train_df, test_df = train_test_split(
+        df,
+        test_size=0.2,
+        random_state=42,
+        stratify=df['Churn Label'],
+    )
+    train_df, test_df = feature_eng(train_df, test_df)
+    X_train = train_df.drop(columns=['Churn Label'])
+    y_train = train_df['Churn Label']
+    X_test = test_df.drop(columns=['Churn Label'])
+    y_test = test_df['Churn Label']
+    return X_train, y_train, X_test, y_test
+
+
+def ensemble_model_voting():
+    import joblib
+
+    tuned_models = joblib.load("models/tuned_ensemble_models.pkl")
+    _, _, X_test, y_test = _get_ensemble_evaluation_data()
+
+    print("\n" + "=" * 50)
+    print("Soft Voting Ensemble")
+    print("=" * 50)
+
+    ensemble_results, ensemble_pred, ensemble_prob = soft_voting(
+        X_test,
+        y_test,
+        tuned_models["XGBoost"],
+        tuned_models["CatBoost"],
+        tuned_models["LightGBM"],
+    )
+
+    print("Accuracy:", ensemble_results["accuracy"])
+    print("Precision:", ensemble_results["precision"])
+    print("Recall:", ensemble_results["recall"])
+    print("F1 Score:", ensemble_results["f1_score"])
+    print("ROC AUC:", roc_auc_score(y_test, ensemble_prob))
+    print("PR-AUC:", average_precision_score(y_test, ensemble_prob))
+    print("\nConfusion Matrix:")
+    print(ensemble_results["confusion_matrix"])
+    print("\nClassification Report:")
+    print(classification_report(y_test, ensemble_pred))
+
+    return ensemble_results
+
+
+def ensemble_model_stacking():
+    import joblib
+
+    tuned_models = joblib.load("models/tuned_ensemble_models.pkl")
+    if any(
+        name not in tuned_models
+        for name in ("KNN", "Logistic Regression", "Random Forest")
+    ):
+        tuned_params = joblib.load("models/tuned_models_parameters.pkl")
+        tuned_models.setdefault(
+            "KNN",
+            Pipeline([
+                ("scaler", StandardScaler()),
+                ("model", KNeighborsClassifier(n_neighbors=5)),
+            ]),
+        )
+        lr_model = Pipeline([
+            ("scaler", StandardScaler()),
+            ("model", LogisticRegression(random_state=42)),
+        ])
+        lr_model.set_params(**tuned_params["Logistic Regression"])
+        tuned_models.setdefault("Logistic Regression", lr_model)
+        tuned_models.setdefault(
+            "Random Forest",
+            RandomForestClassifier(
+                random_state=42,
+                **tuned_params["Random Forest"],
+            ),
+        )
+
+    X_train, y_train, X_test, y_test = _get_ensemble_evaluation_data()
+
+    print("\n" + "=" * 50)
+    print("Stacking Ensemble")
+    print("=" * 50)
+
+    results, y_pred, y_pred_proba, stacking_model = stacking_ensemble(
+        X_train,
+        y_train,
+        X_test,
+        y_test,
+        tuned_models["XGBoost"],
+        tuned_models["KNN"],
+        tuned_models["Logistic Regression"],
+        tuned_models["Random Forest"],
+    )
+
+    print("Accuracy:", results["accuracy"])
+    print("Precision:", results["precision"])
+    print("Recall:", results["recall"])
+    print("F1 Score:", results["f1_score"])
+    print("ROC AUC:", results["roc_auc"])
+    print("PR-AUC:", results["pr_auc"])
+    print("\nConfusion Matrix:")
+    print(results["confusion_matrix"])
+    print("\nClassification Report:")
+    print(classification_report(y_test, y_pred))
+
+    return results, stacking_model
+
+
+def main():
+    import joblib
+    train = True
+    if train:
+        training_result = training_of_models()
+        print(training_result)
+    voting_result = ensemble_model_voting()
+    stacking_result, _ = ensemble_model_stacking()
+    print("Soft voting and stacking ensembles completed successfully.")
+
+    def save_ensemble_models(soft_voting_model, stacking_model):
+        model_dir = "models/ensemble"
+        os.makedirs(model_dir, exist_ok=True)
+
+        joblib.dump(
+            soft_voting_model,
+            os.path.join(model_dir, "soft_voting_model.pkl")
+        )
+
+        joblib.dump(
+            stacking_model,
+            os.path.join(model_dir, "stacking_model.pkl")
+        )
+
+        print("Both ensemble models saved successfully!")
+
+    return {
+        "soft_voting": voting_result,
+        "stacking": stacking_result,
+    }
+    
+
+
 if __name__ == "__main__":
     main()
