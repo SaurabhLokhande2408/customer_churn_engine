@@ -8,6 +8,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
+import { useTheme } from '../../hooks/useTheme';
 import { formatPercent } from '../../utils/formatters';
 
 function CustomTooltip({ active, payload, label }) {
@@ -37,6 +38,15 @@ function CustomTooltip({ active, payload, label }) {
 }
 
 export default function MetricsComparisonChart({ softVoting, stacking }) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
+  const primaryColor = isDark ? '#F5F5F5' : '#171717';
+  const secondaryColor = isDark ? '#3B82F6' : '#2563EB';
+  const gridColor = isDark ? '#262626' : '#E5E5E5';
+  const tickColor = isDark ? '#A3A3A3' : '#737373';
+  const cursorFill = isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)';
+
   const metricDefs = [
     { key: 'accuracy', label: 'Accuracy' },
     { key: 'precision', label: 'Precision' },
@@ -70,33 +80,33 @@ export default function MetricsComparisonChart({ softVoting, stacking }) {
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 4 }} barGap={8}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E5E5" />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridColor} />
             <XAxis
               dataKey="metric"
-              tick={{ fill: '#737373', fontSize: 12 }}
-              axisLine={{ stroke: '#E5E5E5' }}
+              tick={{ fill: tickColor, fontSize: 12 }}
+              axisLine={{ stroke: gridColor }}
               tickLine={false}
             />
             <YAxis
               domain={[0, 1]}
               tickFormatter={(v) => `${Math.round(v * 100)}%`}
-              tick={{ fill: '#737373', fontSize: 11 }}
+              tick={{ fill: tickColor, fontSize: 11 }}
               axisLine={false}
               tickLine={false}
             />
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0, 0, 0, 0.03)' }} />
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: cursorFill }} />
             <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '12px' }} iconType="circle" />
             <Bar
               dataKey="softVoting"
               name="Soft Voting"
-              fill="#171717"
+              fill={primaryColor}
               radius={[4, 4, 0, 0]}
               maxBarSize={38}
             />
             <Bar
               dataKey="stacking"
               name="Stacking"
-              fill="#2563EB"
+              fill={secondaryColor}
               radius={[4, 4, 0, 0]}
               maxBarSize={38}
             />

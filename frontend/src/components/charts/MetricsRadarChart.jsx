@@ -8,6 +8,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import { useTheme } from '../../hooks/useTheme';
 import { formatPercent } from '../../utils/formatters';
 
 function RadarTooltip({ active, payload, label }) {
@@ -51,6 +52,14 @@ function computeSpecificity(confusionMatrix) {
 }
 
 export default function MetricsRadarChart({ softVoting, stacking }) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
+  const primaryColor = isDark ? '#F5F5F5' : '#171717';
+  const secondaryColor = isDark ? '#3B82F6' : '#2563EB';
+  const gridColor = isDark ? '#262626' : '#E5E5E5';
+  const tickColor = isDark ? '#A3A3A3' : '#737373';
+
   const data = [
     {
       dimension: 'Accuracy',
@@ -97,25 +106,25 @@ export default function MetricsRadarChart({ softVoting, stacking }) {
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <RadarChart data={data} cx="50%" cy="50%" outerRadius="72%">
-            <PolarGrid stroke="#E5E5E5" />
-            <PolarAngleAxis dataKey="dimension" tick={{ fill: '#737373', fontSize: 11 }} />
+            <PolarGrid stroke={gridColor} />
+            <PolarAngleAxis dataKey="dimension" tick={{ fill: tickColor, fontSize: 11 }} />
             <PolarRadiusAxis domain={[0, 1]} tick={false} axisLine={false} />
             <Tooltip content={<RadarTooltip />} />
             <Legend wrapperStyle={{ fontSize: '12px' }} iconType="circle" />
             <Radar
               name="Soft Voting"
               dataKey="softVoting"
-              stroke="#171717"
-              fill="#171717"
-              fillOpacity={0.08}
+              stroke={primaryColor}
+              fill={primaryColor}
+              fillOpacity={0.1}
               strokeWidth={2}
             />
             <Radar
               name="Stacking"
               dataKey="stacking"
-              stroke="#2563EB"
-              fill="#2563EB"
-              fillOpacity={0.12}
+              stroke={secondaryColor}
+              fill={secondaryColor}
+              fillOpacity={0.14}
               strokeWidth={2}
             />
           </RadarChart>
